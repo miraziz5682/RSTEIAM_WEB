@@ -4,7 +4,11 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-FACEBOOK = "https://www.facebook.com/profile.php?id=61596552209427"
+_sp = ROOT / "settings.json"
+SET = json.loads(_sp.read_text("utf-8")) if _sp.exists() else {}
+FACEBOOK = SET.get("facebook", "FACEBOOK_HAVOLA")   # settings.json ichida o'zgartiring
+EMAIL = SET.get("email", "")
+VIDEOS = SET.get("telegram_videos", [])
 TELEGRAM = "https://t.me/rsteiam_tvf"
 INSTAGRAM = "https://www.instagram.com/rsteiam_tvf/"
 TEL, PHONE = "tel:+998555159645", "55-515-96-45"
@@ -22,7 +26,7 @@ T = {
   eyebrow="Özbekiston Respublikasi", hero="Filialda sud-tibbiy ekspertizalar ötkaziladi.",
   addr_l="Manzil", hours_l="Iş vaqti", phone_l="Telefon", mail_l="E-mail",
   addr="100037, Toşkent şahar, Mirzo Uluğbek tumani, Alişerobod MFY, Nurli zamin, 6A",
-  hours="8:30 dan 17:00 gaça", theme="Yoruğ / qoronği rejim", callc="(call-markaz)", soon="Tez orada kiritiladi",
+  hours="8:30 dan 17:00 gaça", theme="Yoruğ / qoronği rejim", video="Video", vwatch="Telegramda köriş", callc="(call-markaz)", soon="Tez orada kiritiladi",
   sec="Bölimlar", latest="Sönggi yangiliklar", more="Barça yangiliklar", call="Qönğiroq qilish",
   tdesc=dict(about="Filial faoliyati haqida qisqaça ma'lumot.", services="Filialda ötkaziladigan ekspertiza turlari.",
              news="Filial yangiliklari va e'lonlari.", contact="Manzil, iş vaqti va aloqa ma'lumotlari."),
@@ -38,7 +42,7 @@ T = {
   eyebrow="Республика Узбекистан", hero="В филиале проводятся судебно-медицинские экспертизы.",
   addr_l="Адрес", hours_l="Режим работы", phone_l="Телефон", mail_l="E-mail",
   addr="100037, г. Ташкент, Мирзо-Улугбекский район, махалля Алишеробод, Нурли замин, 6А",
-  hours="с 8:30 до 17:00", theme="Светлая / тёмная тема", callc="(колл-центр)", soon="Будет добавлен позже",
+  hours="с 8:30 до 17:00", theme="Светлая / тёмная тема", video="Видео", vwatch="Смотреть в Telegram", callc="(колл-центр)", soon="Будет добавлен позже",
   sec="Разделы", latest="Последние новости", more="Все новости", call="Позвонить",
   tdesc=dict(about="Краткая информация о деятельности филиала.", services="Виды проводимых экспертиз.",
              news="Новости и объявления филиала.", contact="Адрес, режим работы и контактные данные."),
@@ -54,7 +58,7 @@ T = {
   eyebrow="Republic of Uzbekistan", hero="The branch carries out forensic medical examinations.",
   addr_l="Address", hours_l="Working hours", phone_l="Phone", mail_l="E-mail",
   addr="100037, Tashkent, Mirzo Ulugbek district, Alisherobod mahalla, Nurli zamin, 6A",
-  hours="8:30 to 17:00", theme="Light / dark mode", callc="(call center)", soon="Coming soon",
+  hours="8:30 to 17:00", theme="Light / dark mode", video="Video", vwatch="Watch on Telegram", callc="(call center)", soon="Coming soon",
   sec="Sections", latest="Latest news", more="All news", call="Call us",
   tdesc=dict(about="A brief overview of the branch's activities.", services="Types of examinations carried out.",
              news="News and announcements of the branch.", contact="Address, working hours and contact details."),
@@ -181,6 +185,11 @@ def build():
             home_news = (f'<section class="news">\n<div class="wrap">\n<h2>{S["latest"]}</h2>\n' + "\n".join(card(n, L) for n in mine[:3]) +
                          f'\n<a class="more" href="{url(L, "news")}">{S["more"]}</a>\n</div>\n</section>')
         tiles = "\n".join(f'<a href="{url(L, k)}">{tile_img(k)}<h3>{S["nav"][k]}</h3><p>{S["tdesc"][k]}</p></a>' for k in KEYS[1:])
+        vid = ""
+        if VIDEOS:
+            cells = "\n".join(f'<div class="vid"><script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-post="{v}" data-width="100%"></script>'
+                              f'<a class="more" href="https://t.me/{v}" target="_blank" rel="noopener">{S["vwatch"]}</a></div>' for v in VIDEOS)
+            vid = f'<section>\n<div class="wrap">\n<h2>{S["video"]}</h2>\n<div class="vids">\n{cells}\n</div>\n</div>\n</section>'
         hu = find_img("hero")
         hero_img = f'<img class="photo" src="{hu}" alt="">' if hu else '<img src="/logo.png" alt="Logo">'
         home = f'''<div class="hero">
@@ -206,6 +215,7 @@ def build():
 </div>
 </div>
 </section>
+{vid}
 {home_news}'''
         write(url(L, "home"), page(L, "home", S["nav"]["home"], home, alt("home")))
         about = head(S["nav"]["about"]) + banner("about") + '\n<section class="about">\n<div class="wrap">\n' + "".join(f"<p>{p}</p>\n" for p in S["about_p"]) + '</div>\n</section>'
@@ -214,6 +224,7 @@ def build():
         write(url(L, "services"), page(L, "services", S["nav"]["services"], svc, alt("services")))
         news = head(S["nav"]["news"]) + banner("news") + '\n<section class="news">\n<div class="wrap">\n' + "\n".join(card(n, L) for n in mine) + '\n</div>\n</section>'
         write(url(L, "news"), page(L, "news", S["nav"]["news"], news, alt("news")))
+        mail = f'<a href="mailto:{EMAIL}">{EMAIL}</a>' if EMAIL else S["soon"]
         contact = head(S["nav"]["contact"]) + banner("contact") + f'''
 <section class="contact">
 <div class="wrap">
@@ -222,7 +233,7 @@ def build():
 <dt>{S["hours_l"]}</dt><dd>{S["hours"]}</dd>
 <dt>{S["phone_l"]}</dt><dd><a href="{TEL}">{PHONE}</a> {S["callc"]}</dd>
 <!-- TODO: e-mail -->
-<dt>{S["mail_l"]}</dt><dd>{S["soon"]}</dd>
+<dt>{S["mail_l"]}</dt><dd>{mail}</dd>
 </dl>
 </div>
 </section>'''
