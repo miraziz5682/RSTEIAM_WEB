@@ -1,7 +1,13 @@
 {
   "facebook": "https://www.facebook.com/profile.php?id=61596552209427",
   "email": "rsteiamtvf@umail.uz",
-  "telegram_videos": [
-    "rsteiam_tvf/980"
-  ]
+  "videos": [
+    {
+      "youtube": "QRxipYSRcb8"
+    }
+  ],
+  "map": {
+    "lat": 41.333110709965844,
+    "lon": 69.41307682951661
+  }
 }
