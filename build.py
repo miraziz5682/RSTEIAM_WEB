@@ -113,6 +113,22 @@ def url(L, key, nid=None):
     base = "" if L == "uz" else "/" + L
     s = SLUG[L][key]
     return (base + "/" if not s else f"{base}/{s}/") + (f"{nid}/" if nid else "")
+def about_html(L, fallback):
+    f = ROOT / "content" / f"about.{L}.txt"
+    blocks = [l.strip() for l in f.read_text("utf-8").splitlines() if l.strip()] if f.exists() else fallback
+    out, ul = [], []
+    for b in blocks + [""]:
+        if b.startswith("- "):
+            ul.append(f"<li>{esc(b[2:])}</li>")
+            continue
+        if ul:
+            out.append("<ul>" + "".join(ul) + "</ul>")
+            ul = []
+        if b.startswith("## "):
+            out.append(f"<h3>{esc(b[3:])}</h3>")
+        elif b:
+            out.append(f"<p>{esc(b)}</p>")
+    return "\n".join(out) + "\n"
 def cur(c): return ' aria-current="page"' if c else ""
 def iso(d): return datetime.strptime(d, "%d.%m.%Y").strftime("%Y-%m-%d")
 def load(): return json.loads((ROOT / "news.json").read_text("utf-8")) if (ROOT / "news.json").exists() else []
@@ -224,7 +240,7 @@ def build():
 {vid}
 {home_news}'''
         write(url(L, "home"), page(L, "home", S["nav"]["home"], home, alt("home")))
-        about = head(S["nav"]["about"]) + banner("about") + '\n<section class="about">\n<div class="wrap">\n' + "".join(f"<p>{p}</p>\n" for p in S["about_p"]) + '</div>\n</section>'
+        about = head(S["nav"]["about"]) + banner("about") + '\n<section class="about">\n<div class="wrap">\n' + about_html(L, S["about_p"]) + '</div>\n</section>'
         write(url(L, "about"), page(L, "about", S["nav"]["about"], about, alt("about")))
         svc = head(S["nav"]["services"]) + banner("services") + '\n<section class="services">\n<div class="wrap">\n<ul>\n' + "\n".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a, b in S["svc"]) + '\n</ul>\n</div>\n</section>'
         write(url(L, "services"), page(L, "services", S["nav"]["services"], svc, alt("services")))
