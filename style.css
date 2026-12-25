@@ -135,3 +135,5 @@ nav::-webkit-scrollbar{display:none}
 nav a{white-space:nowrap;padding:8px 10px}
 .hero img{max-width:140px}
 }
+
+.hero img{height:auto;aspect-ratio:1/1}
